@@ -1,0 +1,6 @@
+sku,opening,receipts,issues,counted,expected,variance
+DEMO-001,100,30,20,108,110,-2
+DEMO-002,50,20,15,55,55,0
+DEMO-003,200,40,60,182,180,2
+DEMO-004,0,25,5,20,20,0
+DEMO-005,12.5,7.5,3,16.5,17,-0.5
