@@ -23,10 +23,20 @@ def scan(path):
     except (InvalidFileException, KeyError, BadZipFile) as exc:
         raise ValueError("Invalid workbook") from exc
     try:
+        errors = []
         for sheet in book:
             if (sheet.max_row or 0) * (sheet.max_column or 0) > 1000000:
                 raise ValueError("Workbook exceeds worksheet cell limit")
-        return [(sheet.title, cell.coordinate, cell.value) for sheet in book for row in sheet.iter_rows() for cell in row if cell.data_type == 'e']
+            # A stale dimension can hide errors or bypass the declared limit.
+            sheet.reset_dimensions()
+            width = 0
+            for number, row in enumerate(sheet.iter_rows(), 1):
+                width = max(width, len(row))
+                if number * max(width, 1) > 1000000:
+                    raise ValueError("Workbook exceeds worksheet cell limit")
+                errors.extend((sheet.title, cell.coordinate, cell.value)
+                              for cell in row if cell.data_type == 'e')
+        return errors
     finally:
         book.close()
 

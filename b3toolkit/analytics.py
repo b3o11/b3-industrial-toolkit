@@ -1,5 +1,5 @@
 """Generic inventory and downtime analytics, using synthetic or user-supplied data."""
-from decimal import Decimal, InvalidOperation
+from decimal import Context, Decimal, Inexact, InvalidOperation, localcontext
 from .kpi import fraction
 
 def quantity(value):
@@ -13,10 +13,17 @@ def quantity(value):
 
 def reconcile(opening, receipts, issues, counted):
     opening, receipts, issues, counted = map(quantity, (opening, receipts, issues, counted))
-    expected = opening + receipts - issues
+    # Bound work for extreme exponents and never silently round a balance.
+    with localcontext(Context(prec=128)) as context:
+        context.traps[Inexact] = True
+        try:
+            expected = opening + receipts - issues
+            variance = counted - expected
+        except Inexact as exc:
+            raise ValueError('Reconciliation exceeds supported precision') from exc
     if expected < 0:
         raise ValueError('Issues exceed available stock')
-    return {'expected': str(expected), 'counted': str(counted), 'variance': str(counted - expected)}
+    return {'expected': str(expected), 'counted': str(counted), 'variance': str(variance)}
 
 def downtime(planned, stopped):
     rate = fraction(stopped, planned)

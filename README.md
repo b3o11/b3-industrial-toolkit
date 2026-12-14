@@ -41,3 +41,5 @@ b3toolkit reconcile-csv examples/inventory.csv report.csv
 ```
 
 Required CSV headers: `sku,opening,receipts,issues,counted`. Extra columns are ignored. Expected stock is opening + receipts - issues; variance is counted - expected. Use one row per SKU and consistent units. Blank or duplicate SKUs, invalid quantities and negative expected stock are rejected. The tool accepts up to 100,000 records and refuses to overwrite an existing report. The example dataset is entirely fictional. This feature is under development and is not part of the original RC1 tag.
+
+Reconciliation uses 128 significant decimal digits and rejects calculations that would lose precision. CSV input must use balanced quotes around quoted fields.
