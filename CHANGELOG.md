@@ -1,4 +1,11 @@
 # Changelog
+
+## 1.0.0rc2
+- Add bulk CSV inventory reconciliation with input validation and overwrite protection.
+- Add fictional inventory dataset and CLI usage documentation.
+- Add quick-start and batch regression tests.
+- Release candidate; final verification required.
+
 ## 0.7.0 — release candidate preparation
 - Add CLI version reporting and five CLI regression tests.
 - Add package description and README metadata.
