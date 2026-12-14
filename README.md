@@ -33,3 +33,11 @@ After installation, run these commands in a terminal. All quantities below are f
 For workbook diagnostics, run `b3toolkit scan sample.xlsx errors.csv` using an authorized workbook. The scanner reports stored errors, not newly calculated formula results. Review results before using them in operational decisions.
 
 Use `b3toolkit --help` or `b3toolkit oee --help` for argument details. To report reproducible problems, include the toolkit version, Python version, command and a minimal synthetic example. Never attach confidential plant or customer data.
+
+## Bulk inventory reconciliation (development branch)
+
+```sh
+b3toolkit reconcile-csv examples/inventory.csv report.csv
+```
+
+Required CSV headers: `sku,opening,receipts,issues,counted`. Extra columns are ignored. Expected stock is opening + receipts - issues; variance is counted - expected. Use one row per SKU and consistent units. Blank or duplicate SKUs, invalid quantities and negative expected stock are rejected. The tool accepts up to 100,000 records and refuses to overwrite an existing report. The example dataset is entirely fictional. This feature is under development and is not part of the original RC1 tag.
