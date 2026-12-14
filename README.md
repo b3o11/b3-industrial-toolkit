@@ -40,6 +40,6 @@ Use `b3toolkit --help` or `b3toolkit oee --help` for argument details. To report
 b3toolkit reconcile-csv examples/inventory.csv report.csv
 ```
 
-Required CSV headers: `sku,opening,receipts,issues,counted`. Extra columns are ignored. Expected stock is opening + receipts - issues; variance is counted - expected. Use one row per SKU and consistent units. Blank or duplicate SKUs, invalid quantities and negative expected stock are rejected. The tool accepts up to 100,000 records and refuses to overwrite an existing report. The example dataset is entirely fictional. Run the example from the repository or unpacked source distribution.
+Required CSV headers: `sku,opening,receipts,issues,counted`. Extra columns are ignored. Expected stock is opening + receipts - issues; variance is counted - expected. Use one row per SKU and consistent units. Blank or duplicate SKUs, invalid quantities and negative expected stock are rejected. The tool accepts up to 100,000 records and refuses to overwrite an existing report. The example dataset is entirely fictional. The repository and unpacked source distribution include `examples/inventory.csv`. The wheel omits the sample. After a wheel installation, supply your own CSV path or copy the sample from the matching source distribution.
 
-Reconciliation uses 128 significant decimal digits and rejects calculations that would lose precision. CSV input must use balanced quotes around quoted fields.
+Reconciliation uses 128 significant decimal digits and rejects calculations that would lose precision. Exact subnormal results down to `1e-1000126` are supported. CSV input must use balanced quotes around quoted fields.

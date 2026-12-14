@@ -59,3 +59,33 @@ class ReleaseRegression(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, 'cell limit'):
                         scan(modified)
+
+    def test_exact_subnormal_with_strict_process_defaults(self):
+        from decimal import DefaultContext, Subnormal
+        original = DefaultContext.traps[Subnormal]
+        try:
+            DefaultContext.traps[Subnormal] = True
+            tiny = '1e-1000126'
+            result = reconcile(tiny, 0, 0, 0)
+            self.assertEqual(Decimal(result['expected']), Decimal(tiny))
+            self.assertEqual(Decimal(result['variance']), Decimal('-1e-1000126'))
+        finally:
+            DefaultContext.traps[Subnormal] = original
+
+    def test_extreme_exponents_are_validation_errors(self):
+        for value in ('1e-1000127', '1e-999999999999999999999', '1e999999999999999999999'):
+            for position in range(4):
+                with self.subTest(value=value, position=position):
+                    args = [0] * 4
+                    args[position] = value
+                    with self.assertRaises(ValueError):
+                        reconcile(*args)
+
+    def test_csv_underflow_reports_row_without_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'input.csv'
+            dest = source.with_name('report.csv')
+            source.write_text('sku,opening,receipts,issues,counted\nA,0,0,0,1e-1000127\n')
+            with self.assertRaisesRegex(ValueError, 'Row 2'):
+                reconcile_csv(source, dest)
+            self.assertFalse(dest.exists())

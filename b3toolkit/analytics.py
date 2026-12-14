@@ -1,11 +1,11 @@
 """Generic inventory and downtime analytics, using synthetic or user-supplied data."""
-from decimal import Context, Decimal, Inexact, InvalidOperation, localcontext
+from decimal import Context, Decimal, DecimalException, Inexact, InvalidOperation, Overflow, localcontext
 from .kpi import fraction
 
 def quantity(value):
     try:
         result = Decimal(str(value))
-    except InvalidOperation as exc:
+    except DecimalException as exc:
         raise ValueError('Invalid quantity') from exc
     if not result.is_finite() or result < 0 or result > Decimal('1e15'):
         raise ValueError('Quantity must be finite, nonnegative and at most 1e15')
@@ -14,12 +14,14 @@ def quantity(value):
 def reconcile(opening, receipts, issues, counted):
     opening, receipts, issues, counted = map(quantity, (opening, receipts, issues, counted))
     # Bound work for extreme exponents and never silently round a balance.
-    with localcontext(Context(prec=128)) as context:
-        context.traps[Inexact] = True
+    # Exact subnormals are valid even when the host traps Subnormal.
+    context = Context(prec=128, Emin=-999999, Emax=999999, clamp=0,
+                      traps=[InvalidOperation, Overflow, Inexact])
+    with localcontext(context):
         try:
             expected = opening + receipts - issues
             variance = counted - expected
-        except Inexact as exc:
+        except DecimalException as exc:
             raise ValueError('Reconciliation exceeds supported precision') from exc
     if expected < 0:
         raise ValueError('Issues exceed available stock')
