@@ -2,6 +2,7 @@ import argparse
 import json
 from . import kpi, analytics, __version__
 from .scanner import scan, report
+from .batch import reconcile_csv
 
 def main():
     p = argparse.ArgumentParser(description='B3 Industrial Toolkit')
@@ -20,6 +21,9 @@ def main():
     cmd = sub.add_parser('scan')
     cmd.add_argument('workbook')
     cmd.add_argument('report')
+    cmd = sub.add_parser('reconcile-csv')
+    cmd.add_argument('source')
+    cmd.add_argument('destination')
     args = p.parse_args()
     values = vars(args).copy()
     command = values.pop('command')
@@ -28,6 +32,8 @@ def main():
             rows = scan(args.workbook)
             report(rows, args.report)
             result = {'stored_errors': len(rows)}
+        elif command == 'reconcile-csv':
+            result = reconcile_csv(**values)
         elif command == 'reconcile':
             result = analytics.reconcile(**values)
         elif command == 'downtime':
