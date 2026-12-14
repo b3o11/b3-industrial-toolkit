@@ -1,0 +1,41 @@
+name: Package installation
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  wheel:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ['3.10', '3.12']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check dist/*
+      - name: Install and exercise wheel outside source tree
+        shell: python
+        run: |
+          import pathlib, subprocess, sys, tempfile, venv, os, json
+          wheel = next(pathlib.Path("dist").resolve().glob("*.whl"))
+          with tempfile.TemporaryDirectory() as tmp:
+              root = pathlib.Path(tmp)
+              venv.EnvBuilder(with_pip=True).create(root / "env")
+              scripts = root / "env" / ("Scripts" if os.name == "nt" else "bin")
+              python = scripts / ("python.exe" if os.name == "nt" else "python")
+              cli = scripts / ("b3toolkit.exe" if os.name == "nt" else "b3toolkit")
+              subprocess.run([str(python), "-m", "pip", "install", str(wheel)], check=True, cwd=root)
+              subprocess.run([str(python), "-m", "pip", "check"], check=True, cwd=root)
+              subprocess.run([str(cli), "--version"], check=True, cwd=root)
+              result = subprocess.check_output([str(cli), "yield", "96", "100"], cwd=root, text=True)
+              assert json.loads(result)["value"] == 96
+              source = root / "input.csv"
+              source.write_text("sku,opening,receipts,issues,counted\nA,100,30,20,108\n", encoding="utf-8")
+              result = subprocess.check_output([str(cli), "reconcile-csv", str(source), str(root / "report.csv")], cwd=root, text=True)
+              assert json.loads(result)["records"] == 1
+              assert "A,110,108,-2" in (root / "report.csv").read_text(encoding="utf-8")
