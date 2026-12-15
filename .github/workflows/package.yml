@@ -17,11 +17,17 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install build twine
       - run: python -m build
-      - run: python -m twine check dist/*
+      - name: Check documented example in source distribution
+        shell: python
+        run: |
+          import pathlib, tarfile
+          with tarfile.open(next(pathlib.Path("dist").glob("*.tar.gz"))) as archive:
+              assert any(name.endswith("/examples/inventory.csv") for name in archive.getnames())
+      - run: python -m twine check --strict dist/*
       - name: Install and exercise wheel outside source tree
         shell: python
         run: |
-          import pathlib, subprocess, sys, tempfile, venv, os, json
+          import pathlib, subprocess, shutil, tempfile, venv, os, json
           wheel = next(pathlib.Path("dist").resolve().glob("*.whl"))
           with tempfile.TemporaryDirectory() as tmp:
               root = pathlib.Path(tmp)
@@ -31,7 +37,14 @@ jobs:
               cli = scripts / ("b3toolkit.exe" if os.name == "nt" else "b3toolkit")
               subprocess.run([str(python), "-m", "pip", "install", str(wheel)], check=True, cwd=root)
               subprocess.run([str(python), "-m", "pip", "check"], check=True, cwd=root)
-              subprocess.run([str(cli), "--version"], check=True, cwd=root)
+              version = subprocess.check_output(
+                  [str(python), "-I", "-c",
+                   "from importlib.metadata import version; print(version('b3-industrial-toolkit'))"],
+                  cwd=root, text=True).strip()
+              assert subprocess.check_output([str(cli), "--version"], cwd=root, text=True).strip() == version
+              shutil.copytree("tests", root / "tests")
+              subprocess.run([str(python), "-m", "unittest", "discover", "-s", "tests"],
+                             check=True, cwd=root)
               result = subprocess.check_output([str(cli), "yield", "96", "100"], cwd=root, text=True)
               assert json.loads(result)["value"] == 96
               source = root / "input.csv"

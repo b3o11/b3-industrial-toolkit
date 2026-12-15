@@ -10,7 +10,7 @@ python -m unittest discover -s tests -v
 b3toolkit --help
 ```
 
-## Release candidate 1.0.0rc1
+## Historical checks for 1.0.0rc1
 
 - [Cross-platform CI](https://github.com/b3o11/b3-industrial-toolkit/actions/runs/49269509294): successful.
 - [Dependency audit](https://github.com/b3o11/b3-industrial-toolkit/actions/runs/49269509281): successful at the audited revision.
@@ -34,10 +34,12 @@ For workbook diagnostics, run `b3toolkit scan sample.xlsx errors.csv` using an a
 
 Use `b3toolkit --help` or `b3toolkit oee --help` for argument details. To report reproducible problems, include the toolkit version, Python version, command and a minimal synthetic example. Never attach confidential plant or customer data.
 
-## Bulk inventory reconciliation (development branch)
+## Bulk inventory reconciliation (1.0.0rc2)
 
 ```sh
 b3toolkit reconcile-csv examples/inventory.csv report.csv
 ```
 
-Required CSV headers: `sku,opening,receipts,issues,counted`. Extra columns are ignored. Expected stock is opening + receipts - issues; variance is counted - expected. Use one row per SKU and consistent units. Blank or duplicate SKUs, invalid quantities and negative expected stock are rejected. The tool accepts up to 100,000 records and refuses to overwrite an existing report. The example dataset is entirely fictional. This feature is under development and is not part of the original RC1 tag.
+Required CSV headers: `sku,opening,receipts,issues,counted`. Extra columns are ignored. Expected stock is opening + receipts - issues; variance is counted - expected. Use one row per SKU and consistent units. Blank or duplicate SKUs, invalid quantities and negative expected stock are rejected. The tool accepts up to 100,000 records and refuses to overwrite an existing report. The example dataset is entirely fictional. The repository and unpacked source distribution include `examples/inventory.csv`. The wheel omits the sample. After a wheel installation, supply your own CSV path or copy the sample from the matching source distribution.
+
+Reconciliation uses 128 significant decimal digits and rejects calculations that would lose precision. Exact subnormal results down to `1e-1000126` are supported. CSV input must use balanced quotes around quoted fields.
