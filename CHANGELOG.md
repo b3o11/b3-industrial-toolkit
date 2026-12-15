@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 (unreleased)
+- Validate OEE boundaries before rounding and preserve small inventory movements during cancellation.
+- Handle exact subnormal quantities consistently and report unsupported exponents as validation errors.
+- Reject malformed CSV records and enforce workbook limits even when worksheet dimensions are inaccurate.
+- Include the fictional inventory example in source distributions only. Test installed wheels outside the checkout.
+
 ## 1.0.0rc2
 - Add bulk CSV inventory reconciliation with input validation and overwrite protection.
 - Add fictional inventory dataset and CLI usage documentation.
